@@ -186,7 +186,7 @@ def main():
     instrument.spectral_sensors_detected = False
     # initialize spectral sensors
     if ('0x40') in devices_present_hex:
-        if ('0x70') in devices_present_hex:
+        if (('0x70') in devices_present_hex) or (('0x71') in devices_present_hex) or (('0x72') in devices_present_hex) or (('0x77') in devices_present_hex):
             instrument.mux_detected = True
         else:
             instrument.mux_detected = False

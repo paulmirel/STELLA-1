@@ -22,9 +22,11 @@ from software_modules import spectralm_tcs3448
 import adafruit_ds3231
 from adafruit_pca9685 import PCA9685
 
-filter_wheel_F = 2 #2, 3, 4 ## Must set manually here, filter wheels do not autorecognize
+filter_wheel_F = 4 #2, 3, 4 ## Must set manually here, filter wheels do not autorecognize
 
 start_at_sensor_position = 0 ## to restart a cycle in the middle after an unfortunate reboot. Change this back to 0 for any new wheel.
+
+monochrometer_mode = True
 
 class Calibration_Page( Page ):
     def __init__( self, instrument, onboard_neopixel ):
@@ -66,13 +68,14 @@ class Calibration_Page( Page ):
         self.sync_system_clock()
 
         if self.instrument.mux_detected:
-            self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus)
+            self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x77)
             self.external_sensor_mode = False
         else:
             self.mux_8_to_1 = False
             self.auto_exposure = False
             self.sensor_wheel_number = "none"
             self.external_sensor_mode = True
+            self.spectral_sensors = False
             print()
             print("sensor mux not found, initiate external sensor mode")
         self.spectral_sensors = []
@@ -101,79 +104,83 @@ class Calibration_Page( Page ):
                         active_sensor.lamp_off(0)
 
             self.sensor_wheel_number = False
-            if self.spectral_sensors[0].pn == "as7341":
-                self.sensor_wheel_number = 1
-                from configuration_files import cal_lookup_wheel_1
-                self.magnetic_angle_values = getattr(cal_lookup_wheel_1, "magnetic_angle_values", False)
-                self.angle_offsets = getattr(cal_lookup_wheel_1, "magnetic_angle_offsets", False)
-                self.servo_position_values = getattr(cal_lookup_wheel_1, "servo_position_values", False)
-                self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_1, "tracking_numbers", False)
-            elif self.spectral_sensors[0].pn == "as7343":
-                self.sensor_wheel_number = 3
-                from configuration_files import cal_lookup_wheel_3
-                self.magnetic_angle_values = getattr(cal_lookup_wheel_3, "magnetic_angle_values", False)
-                self.angle_offsets = getattr(cal_lookup_wheel_3, "magnetic_angle_offsets", False)
-                self.servo_position_values = getattr(cal_lookup_wheel_3, "servo_position_values", False)
-                self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_3, "tracking_numbers", False)
-            elif self.spectral_sensors[0].pn == "tcs3448":
-                #self.max_counts = 61181
-                self.sensor_wheel_number = 8
-                from configuration_files import cal_lookup_wheel_8
-                self.magnetic_angle_values = getattr(cal_lookup_wheel_8, "magnetic_angle_values", False)
-                self.angle_offsets = getattr(cal_lookup_wheel_8, "magnetic_angle_offsets", False)
-                self.servo_position_values = getattr(cal_lookup_wheel_8, "servo_position_values", False)
-                self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_8, "tracking_numbers", False)
-            elif self.spectral_sensors[0].pn == "as7265x":
-                self.sensor_wheel_number = 5
-                from configuration_files import cal_lookup_wheel_5
-                self.magnetic_angle_values = getattr(cal_lookup_wheel_5, "magnetic_angle_values", False)
-                self.angle_offsets = getattr(cal_lookup_wheel_5, "magnetic_angle_offsets", False)
-                self.servo_position_values = getattr(cal_lookup_wheel_5, "servo_position_values", False)
-                self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_5, "tracking_numbers", False)
+            if self.spectral_sensors:
+                if self.spectral_sensors[0].pn == "as7341":
+                    self.sensor_wheel_number = 1
+                    from configuration_files import cal_lookup_wheel_1
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_1, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_1, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_1, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_1, "tracking_numbers", False)
+                elif self.spectral_sensors[0].pn == "as7343":
+                    self.sensor_wheel_number = 3
+                    from configuration_files import cal_lookup_wheel_3
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_3, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_3, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_3, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_3, "tracking_numbers", False)
+                elif self.spectral_sensors[0].pn == "tcs3448":
+                    #self.max_counts = 61181
+                    self.sensor_wheel_number = 8
+                    from configuration_files import cal_lookup_wheel_8
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_8, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_8, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_8, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_8, "tracking_numbers", False)
+                elif self.spectral_sensors[0].pn == "as7265x":
+                    self.sensor_wheel_number = 5
+                    from configuration_files import cal_lookup_wheel_5
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_5, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_5, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_5, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_5, "tracking_numbers", False)
+                print()
+                print( "sensor_wheel_number =", self.sensor_wheel_number )
+                #print( "magnetic_angle_values =",self.magnetic_angle_values )
+                #print( "servo_position_values =",self.servo_position_values )
+                #print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
+                print()
+                self.sensor_wheel_waypoints = []
+                for index in range (0, len(self.servo_position_values)-1):
+                    self.sensor_wheel_waypoints.append(int((self.servo_position_values[index]+self.servo_position_values[index+1])/2))
+                self.latest_data_list =[]
+                for index in range (0, len(self.spectral_sensors[0].wavelength_bands_nm)-1):
+                    self.latest_data_list.append(0)
+
+
+        if monochrometer_mode:
+            pass
+        else:
+
+            if filter_wheel_F == 2:
+                from configuration_files import cal_lookup_wheel_F2
+                filter_config_file = cal_lookup_wheel_F2
+            if filter_wheel_F == 3:
+                from configuration_files import cal_lookup_wheel_F3
+                filter_config_file = cal_lookup_wheel_F3
+            if filter_wheel_F == 4:
+                from configuration_files import cal_lookup_wheel_F4
+                filter_config_file = cal_lookup_wheel_F4
+
+            self.filter_wheel_number = "F{}".format(filter_wheel_F)
+            self.filter_wheel_magnetic_angle_values = getattr(filter_config_file, "magnetic_angle_values", False)
+            self.filter_wheel_angle_offsets = getattr(filter_config_file, "magnetic_angle_offsets", False)
+            self.filter_wheel_servo_position_values = getattr(filter_config_file, "servo_position_values", False)
+            self.filter_part_numbers = getattr(filter_config_file, "part_numbers", False)
+            self.filter_manufacturer = getattr(filter_config_file, "manufacturer", False)
+            self.filter_optical_values = getattr(filter_config_file, "optical_values", False)
+            self.filter_optical_value_abbreviations = getattr(filter_config_file, "optical_value_abbreviations", False)
+            self.filter_wheel_position_labels = getattr(filter_config_file, "filter_wheel_position_labels", False)
+            print( "filter_wheel_number =", self.filter_wheel_number )
+            #print( "filter_wheel_magnetic_angle_values =",self.filter_wheel_magnetic_angle_values )
+            #print( "filter_wheel_servo_position_values =",self.filter_wheel_servo_position_values )
             print()
-            print( "sensor_wheel_number =", self.sensor_wheel_number )
-            #print( "magnetic_angle_values =",self.magnetic_angle_values )
-            #print( "servo_position_values =",self.servo_position_values )
-            #print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
-            print()
-            self.sensor_wheel_waypoints = []
-            for index in range (0, len(self.servo_position_values)-1):
-                self.sensor_wheel_waypoints.append(int((self.servo_position_values[index]+self.servo_position_values[index+1])/2))
-            self.latest_data_list =[]
-            for index in range (0, len(self.spectral_sensors[0].wavelength_bands_nm)-1):
-                self.latest_data_list.append(0)
 
-
-
-
-        if filter_wheel_F == 2:
-            from configuration_files import cal_lookup_wheel_F2
-            filter_config_file = cal_lookup_wheel_F2
-        if filter_wheel_F == 3:
-            from configuration_files import cal_lookup_wheel_F3
-            filter_config_file = cal_lookup_wheel_F3
-        if filter_wheel_F == 4:
-            from configuration_files import cal_lookup_wheel_F4
-            filter_config_file = cal_lookup_wheel_F4
-
-        self.filter_wheel_number = "F{}".format(filter_wheel_F)
-        self.filter_wheel_magnetic_angle_values = getattr(filter_config_file, "magnetic_angle_values", False)
-        self.filter_wheel_angle_offsets = getattr(filter_config_file, "magnetic_angle_offsets", False)
-        self.filter_wheel_servo_position_values = getattr(filter_config_file, "servo_position_values", False)
-        self.filter_part_numbers = getattr(filter_config_file, "part_numbers", False)
-        self.filter_manufacturer = getattr(filter_config_file, "manufacturer", False)
-        self.filter_optical_values = getattr(filter_config_file, "optical_values", False)
-        self.filter_optical_value_abbreviations = getattr(filter_config_file, "optical_value_abbreviations", False)
-        self.filter_wheel_position_labels = getattr(filter_config_file, "filter_wheel_position_labels", False)
-        print( "filter_wheel_number =", self.filter_wheel_number )
-        #print( "filter_wheel_magnetic_angle_values =",self.filter_wheel_magnetic_angle_values )
-        #print( "filter_wheel_servo_position_values =",self.filter_wheel_servo_position_values )
-        print()
-
-        self.filter_wheel_waypoints = []
-        for index in range (0, len(self.filter_wheel_servo_position_values)-1):
-            self.filter_wheel_waypoints.append(int((self.filter_wheel_servo_position_values[index]+self.filter_wheel_servo_position_values[index+1])/2))
-        #print( "filter_wheel_waypoints =",self.filter_wheel_waypoints )
+            self.filter_wheel_waypoints = []
+            for index in range (0, len(self.filter_wheel_servo_position_values)-1):
+                self.filter_wheel_waypoints.append(int((self.filter_wheel_servo_position_values[index]+self.filter_wheel_servo_position_values[index+1])/2))
+            #print( "filter_wheel_waypoints =",self.filter_wheel_waypoints )
+            self.filter_wheel_angle_sensor = adafruit_as5600.AS5600(self.instrument.i2c_bus, address = 0x46 )
         pca = PCA9685(self.instrument.i2c_bus)
         pca.frequency = 60
         self.filter_servo = pca.channels[0]
@@ -184,7 +191,7 @@ class Calibration_Page( Page ):
             self.sensor_wheel_angle_sensor = False
         else:
             self.sensor_wheel_angle_sensor = adafruit_as5600.AS5600(self.mux_8_to_1[7])
-        self.filter_wheel_angle_sensor = adafruit_as5600.AS5600(self.instrument.i2c_bus, address = 0x46 )
+
 
         self.sensor_wheel_position_known = False
         self.filter_wheel_position_known = False
@@ -497,7 +504,7 @@ class Calibration_Page( Page ):
         self.update_values()
         predicted_high = self.high_value *gain_value/last_gain_value *intg_value_ms/last_intg_value_ms
         print("predicted_high", predicted_high)
-        if self.exposure_target_fraction_high > 0.9:
+        if self.exposure_target_fraction_high > 0.75:
             temporary_data_list = active_sensor.read()
             self.high_value = self.get_high_value(temporary_data_list, include_all)
             print("after adjust",self.high_value)
@@ -637,16 +644,19 @@ class Calibration_Page( Page ):
                     self.text_areas[15].text = " -"
                     self.text_areas[17].text = " -"
                 self.text_areas[16].text = self.spectral_sensors[self.sensor_wheel_position].pn
-            self.text_areas[18].text = "{}".format( self.filter_wheel_number )
-            self.text_areas[19].text = "9" ### TBD"{}".format(len(self.filters))
-            if self.filter_wheel_position_known:
-                self.text_areas[20].text = "{}".format(self.filter_wheel_position_labels[self.filter_wheel_position])
-                self.text_areas[21].text = self.filter_part_numbers[self.filter_wheel_position]
-                self.text_areas[22].text = self.filter_optical_value_abbreviations[self.filter_wheel_position]
+            if monochrometer_mode:
+                pass
             else:
-                self.text_areas[20].text = " -"
-                self.text_areas[21].text = " -"
-                self.text_areas[22].text = " -"
+                self.text_areas[18].text = "{}".format( self.filter_wheel_number )
+                self.text_areas[19].text = "9" ### TBD"{}".format(len(self.filters))
+                if self.filter_wheel_position_known:
+                    self.text_areas[20].text = "{}".format(self.filter_wheel_position_labels[self.filter_wheel_position])
+                    self.text_areas[21].text = self.filter_part_numbers[self.filter_wheel_position]
+                    self.text_areas[22].text = self.filter_optical_value_abbreviations[self.filter_wheel_position]
+                else:
+                    self.text_areas[20].text = " -"
+                    self.text_areas[21].text = " -"
+                    self.text_areas[22].text = " -"
             if self.pause:
                 self.text_areas[26].text = "pause"
             else:
