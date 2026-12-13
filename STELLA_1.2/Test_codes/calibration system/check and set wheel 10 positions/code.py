@@ -50,31 +50,36 @@ def main():
     dwell = 0.06 #0.07
     position = 0
     rotary_encoder.encoder_flag = True
+    first_check = True
     while True:
         rotary_encoder.read_encoder()
         if rotary_encoder.encoder_flag:
             encoder_increment = rotary_encoder.last_value
-            position = (position + encoder_increment) % 7
+            position = (position + encoder_increment) % 13
             encoder_increment = 0
             rotary_encoder.encoder_flag = False
             print("position", position)
-            if position < 6:
-                sensor_servo.duty_cycle =  sensor_wheel_waypoints[position]
+            if first_check:
+                sensor_servo.duty_cycle =  servo_position_values[position]
+                time.sleep(1.5)
             else:
-                sensor_servo.duty_cycle =  sensor_wheel_waypoints[position-1]
-            time.sleep(0.6)
-            sensor_wheel_angle = sensor_wheel_angle_sensor.angle
-            if position == 6:
-                while sensor_wheel_angle >  magnetic_angle_values[position]+ angle_offsets[position]:
-                    sensor_servo.duty_cycle =  sensor_servo.duty_cycle - 16
-                    time.sleep(dwell)
-                    sensor_wheel_angle =  sensor_wheel_angle_sensor.angle
-            else:
-                while sensor_wheel_angle <  magnetic_angle_values[position]+ angle_offsets[position]:
-                    sensor_servo.duty_cycle =  sensor_servo.duty_cycle + 16
-                    time.sleep(dwell)
-                    sensor_wheel_angle =  sensor_wheel_angle_sensor.angle
-                    #print(  sensor_servo.duty_cycle, sensor_wheel_angle )
+                if position < 12:
+                    sensor_servo.duty_cycle =  sensor_wheel_waypoints[position]
+                else:
+                    sensor_servo.duty_cycle =  sensor_wheel_waypoints[position-1]
+                time.sleep(0.6)
+                sensor_wheel_angle = sensor_wheel_angle_sensor.angle
+                if position == 12:
+                    while sensor_wheel_angle >  magnetic_angle_values[position]+ angle_offsets[position]:
+                        sensor_servo.duty_cycle =  sensor_servo.duty_cycle - 16
+                        time.sleep(dwell)
+                        sensor_wheel_angle =  sensor_wheel_angle_sensor.angle
+                else:
+                    while sensor_wheel_angle <  magnetic_angle_values[position]+ angle_offsets[position]:
+                        sensor_servo.duty_cycle =  sensor_servo.duty_cycle + 16
+                        time.sleep(dwell)
+                        sensor_wheel_angle =  sensor_wheel_angle_sensor.angle
+                        #print(  sensor_servo.duty_cycle, sensor_wheel_angle )
             sensor_servo.duty_cycle = 0
             print( "wheel angle reading:", sensor_wheel_angle_sensor.angle )
         last_angle = sensor_wheel_angle_sensor.angle
@@ -82,7 +87,8 @@ def main():
         angle = sensor_wheel_angle_sensor.angle
         angle_difference = last_angle - angle
         if angle_difference != 0:
-            print( angle - magnetic_angle_values[position] )
+            pass
+            #print( angle - magnetic_angle_values[position] )
 
     sensor_servo.duty_cycle = 0
 
