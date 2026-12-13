@@ -4,13 +4,7 @@
 import time
 import board
 import busio
-import adafruit_tca9548a
-import adafruit_as5600
-from adafruit_as7343 import AS7343
-from adafruit_as7341 import AS7341
-import adafruit_ds3231
 from adafruit_pca9685 import PCA9685
-from adafruit_motor import servo
 import rotaryio
 from software_modules import devicem_rotary_encoder
 
@@ -21,8 +15,6 @@ button_pressed = False
 i2c_bus = busio.I2C(board.SCL, board.SDA)
 pca = PCA9685(i2c_bus)
 pca.frequency = 60
-
-mux_8_to_1 = adafruit_tca9548a.TCA9548A(i2c_bus)
 
 filter_servo = pca.channels[0]
 sensor_servo = pca.channels[15]
