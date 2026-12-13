@@ -185,11 +185,18 @@ def main():
     lab_spec_present = [False,False,False]
     instrument.spectral_sensors_detected = False
     # initialize spectral sensors
+    instrument.muxes_found = False
     if ('0x40') in devices_present_hex:
-        if (('0x70') in devices_present_hex) or (('0x71') in devices_present_hex) or (('0x72') in devices_present_hex) or (('0x77') in devices_present_hex):
-            instrument.mux_detected = True
-        else:
-            instrument.mux_detected = False
+        instrument.muxes_found = []
+        if ('0x70') in devices_present_hex:
+            instrument.muxes_found.append(0)
+        if ('0x71') in devices_present_hex:
+            instrument.muxes_found.append(1)
+        if ('0x72') in devices_present_hex:
+            instrument.muxes_found.append(2)
+        if ('0x77') in devices_present_hex:
+            instrument.muxes_found.append(7)
+
 
     else:
         if True:
