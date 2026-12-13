@@ -1,4 +1,4 @@
-# STELLA-1.2 hybrid wheel 10 positions setter
+# STELLA-1.2 hybrid wheel 11 positions setter
 
 
 import time
@@ -13,7 +13,7 @@ from software_modules import devicem_rotary_encoder
 
 def main():
 
-    sensor_wheel = 10
+    sensor_wheel = 11
 
     rotary_encoder = devicem_rotary_encoder.initialize_rotary_encoder( pin_a = board.A3, pin_b = board.A4, pin_button = board.A2 )
     encoder_increment = 0
@@ -23,21 +23,21 @@ def main():
     pca = PCA9685(i2c_bus)
     pca.frequency = 60
 
-    mux_8_to_1 = adafruit_tca9548a.TCA9548A(i2c_bus, address = 0x72)
+    mux_8_to_1 = adafruit_tca9548a.TCA9548A(i2c_bus, address = 0x77)
 
     sensor_servo = pca.channels[15]
-    sensor_wheel_angle_sensor = adafruit_as5600.AS5600(mux_8_to_1[0])
+    sensor_wheel_angle_sensor = adafruit_as5600.AS5600(mux_8_to_1[7])
     print( "angle =", sensor_wheel_angle_sensor.angle )
 
     sensor_servo.duty_cycle = 0
     value = 5800
 
-    if sensor_wheel == 10:
-        from configuration_files import cal_lookup_wheel_10
-        magnetic_angle_values = getattr(cal_lookup_wheel_10, "magnetic_angle_values", False)
-        angle_offsets = getattr(cal_lookup_wheel_10, "magnetic_angle_offsets", False)
-        servo_position_values = getattr(cal_lookup_wheel_10, "servo_position_values", False)
-        spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_10, "tracking_numbers", False)
+    if sensor_wheel == 11:
+        from configuration_files import cal_lookup_wheel_11
+        magnetic_angle_values = getattr(cal_lookup_wheel_11, "magnetic_angle_values", False)
+        angle_offsets = getattr(cal_lookup_wheel_11, "magnetic_angle_offsets", False)
+        servo_position_values = getattr(cal_lookup_wheel_11, "servo_position_values", False)
+        spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_11, "tracking_numbers", False)
     else:
         print("sensor wheel not known")
     print( "magnetic_angle_values", magnetic_angle_values)
@@ -55,7 +55,7 @@ def main():
         rotary_encoder.read_encoder()
         if rotary_encoder.encoder_flag:
             encoder_increment = rotary_encoder.last_value
-            position = (position + encoder_increment) % 13
+            position = (position + encoder_increment) % 10
             encoder_increment = 0
             rotary_encoder.encoder_flag = False
             print()
@@ -64,13 +64,13 @@ def main():
                 sensor_servo.duty_cycle =  servo_position_values[position]
                 time.sleep(1.5)
             else:
-                if position < 12:
+                if position < 9:
                     sensor_servo.duty_cycle =  sensor_wheel_waypoints[position]
                 else:
                     sensor_servo.duty_cycle =  sensor_wheel_waypoints[position-1]
                 time.sleep(0.15)#(0.6)
                 sensor_wheel_angle = sensor_wheel_angle_sensor.angle
-                if position == 12:
+                if position == 9:
                     while sensor_wheel_angle >  magnetic_angle_values[position]+ angle_offsets[position]:
                         sensor_servo.duty_cycle =  sensor_servo.duty_cycle - 16
                         time.sleep(dwell)
