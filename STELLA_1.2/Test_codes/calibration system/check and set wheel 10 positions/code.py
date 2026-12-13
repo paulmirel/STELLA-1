@@ -50,7 +50,7 @@ def main():
     dwell = 0.06 #0.07
     position = 0
     rotary_encoder.encoder_flag = True
-    first_check = True
+    first_check = False #True
     while True:
         rotary_encoder.read_encoder()
         if rotary_encoder.encoder_flag:
@@ -58,6 +58,7 @@ def main():
             position = (position + encoder_increment) % 13
             encoder_increment = 0
             rotary_encoder.encoder_flag = False
+            print()
             print("position", position)
             if first_check:
                 sensor_servo.duty_cycle =  servo_position_values[position]
@@ -67,7 +68,7 @@ def main():
                     sensor_servo.duty_cycle =  sensor_wheel_waypoints[position]
                 else:
                     sensor_servo.duty_cycle =  sensor_wheel_waypoints[position-1]
-                time.sleep(0.6)
+                time.sleep(0.15)#(0.6)
                 sensor_wheel_angle = sensor_wheel_angle_sensor.angle
                 if position == 12:
                     while sensor_wheel_angle >  magnetic_angle_values[position]+ angle_offsets[position]:
@@ -88,7 +89,7 @@ def main():
         angle_difference = last_angle - angle
         if angle_difference != 0:
             pass
-            #print( angle - magnetic_angle_values[position] )
+            print( angle - magnetic_angle_values[position], end =", " )
 
     sensor_servo.duty_cycle = 0
 
