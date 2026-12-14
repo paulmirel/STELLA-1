@@ -202,10 +202,10 @@ class Calibration_Page( Page ):
                         self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_5, "tracking_numbers", False)
                 print()
                 print( "sensor_wheel_number =", self.sensor_wheel_number )
-                print( "magnetic_angle_values =",self.magnetic_angle_values )
-                print( "servo_position_values =",self.servo_position_values )
-                print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
-                print()
+                #print( "magnetic_angle_values =",self.magnetic_angle_values )
+                #print( "servo_position_values =",self.servo_position_values )
+                #print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
+                #print()
                 self.sensor_wheel_waypoints = []
                 for index in range (0, len(self.servo_position_values)-1):
                     self.sensor_wheel_waypoints.append(int((self.servo_position_values[index]+self.servo_position_values[index+1])/2))
@@ -495,8 +495,11 @@ class Calibration_Page( Page ):
         self.measuring = True
         if not self.sensor_wheel_position_known:
             self.go_to_sensor_position()
-        if not self.filter_wheel_position_known:
-            self.go_to_filter_position()
+        if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+            pass
+        else:
+            if not self.filter_wheel_position_known:
+                self.go_to_filter_position()
         if self.auto_exposure:
             self.autoset_exposure()
         self.latest_data_list = self.measure()
@@ -519,6 +522,14 @@ class Calibration_Page( Page ):
 
         starting_gain_value = 1
         starting_integration_value_ms = 100
+
+        if self.monochrometer_mode_10:
+            starting_gain_value = 512
+            starting_integration_value_ms = 750
+
+        if self.monochrometer_mode_11:
+            starting_gain_value = 64
+            starting_integration_value_ms = 750
 
         gain_index = gain_list.index(starting_gain_value)
         gain_value = active_sensor.set_gain(gain_index)
@@ -682,12 +693,15 @@ class Calibration_Page( Page ):
             else:
                 self.text_areas[8].text = "MAN"
             if self.high_value:
-                if self.high_value > self.exposure_target_fraction_high * self.max_counts:
-                    self.exposure_quality = "HIGH"
-                elif self.high_value > self.exposure_target_fraction_low * self.max_counts:
-                    self.exposure_quality = "GOOD"
+                if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                    self.exposure_quality = "{}".format(self.high_value)
                 else:
-                    self.exposure_quality = "LOW"
+                    if self.high_value > self.exposure_target_fraction_high * self.max_counts:
+                        self.exposure_quality = "HIGH"
+                    elif self.high_value > self.exposure_target_fraction_low * self.max_counts:
+                        self.exposure_quality = "GOOD"
+                    else:
+                        self.exposure_quality = "LOW"
                 percent_of_dynamic_range = int(100*self.high_value/self.max_counts)
                 if percent_of_dynamic_range > 99:
                     self.exposure_quality = "SAT"
