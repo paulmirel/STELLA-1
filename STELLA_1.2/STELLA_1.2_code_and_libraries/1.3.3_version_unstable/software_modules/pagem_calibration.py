@@ -257,7 +257,10 @@ class Calibration_Page( Page ):
         if self.external_sensor_mode:
             self.sensor_wheel_angle_sensor = False
         else:
-            self.sensor_wheel_angle_sensor = adafruit_as5600.AS5600(self.mux_8_to_1[7])
+            if self.monochrometer_mode_10:
+                self.sensor_wheel_angle_sensor = adafruit_as5600.AS5600(self.mux_8_to_1_B[0])
+            else:
+                self.sensor_wheel_angle_sensor = adafruit_as5600.AS5600(self.mux_8_to_1[7])
 
 
         self.sensor_wheel_position_known = False
@@ -848,7 +851,7 @@ class Calibration_Page( Page ):
             self.sensor_servo.duty_cycle = self.sensor_wheel_waypoints[position]
         else:
             self.sensor_servo.duty_cycle = self.sensor_wheel_waypoints[position-1]
-        time.sleep(1.6)
+        time.sleep(0.6)
         sensor_wheel_angle = self.sensor_wheel_angle_sensor.angle
         if position == position_limit:
             while sensor_wheel_angle > self.magnetic_angle_values[position]+self.angle_offsets[position]:
