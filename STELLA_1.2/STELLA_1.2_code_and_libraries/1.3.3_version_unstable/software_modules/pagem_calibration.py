@@ -19,6 +19,7 @@ from software_modules import spectralm_as7341
 from software_modules import spectralm_as7343
 from software_modules import spectralm_as7265x
 from software_modules import spectralm_tcs3448
+from software_modules import spectralm_null_sensor
 import adafruit_ds3231
 from adafruit_pca9685 import PCA9685
 
@@ -106,61 +107,68 @@ class Calibration_Page( Page ):
                 if active_sensor:
                     self.spectral_sensors.append ( active_sensor )
 
+            if self.monochrometer_mode_10:
+                for index in range (0,8):
+                    active_sensor = False
+                    active_sensor = spectralm_as7265x.initialize_as7265x_spectrometer( self.instrument, alt_bus=self.mux_8_to_1_B[index] )
+                    if not active_sensor:
+                        active_sensor = spectralm_as7343.initialize_as7343_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
+                    if not active_sensor:
+                        active_sensor = spectralm_as7341.initialize_as7341_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
+                    if not active_sensor:
+                        active_sensor = spectralm_tcs3448.initialize_tcs3448_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
+                    if active_sensor:
+                        self.spectral_sensors.append ( active_sensor )
 
-            for index in range (0,8):
-                active_sensor = False
-                active_sensor = spectralm_as7265x.initialize_as7265x_spectrometer( self.instrument, alt_bus=self.mux_8_to_1_B[index] )
-                if not active_sensor:
-                    active_sensor = spectralm_as7343.initialize_as7343_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
-                if not active_sensor:
-                    active_sensor = spectralm_as7341.initialize_as7341_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
-                if not active_sensor:
-                    active_sensor = spectralm_tcs3448.initialize_tcs3448_spectrometer(self.instrument, alt_bus=self.mux_8_to_1_B[index])
-                if active_sensor:
-                    self.spectral_sensors.append ( active_sensor )
+            null_sensor = spectralm_null_sensor.initialize_null_spectrometer(self.instrument)
+            temporary_spectral_sensors = []
+            if self.monochrometer_mode_10:
+                sensor_map_list = 99,4,5,6,7,3,2,1,0,8,9,10,11
+            elif self.monochrometer_mode_11:
+                sensor_map_list = 99,0,0,1,1,2,2,3,4,5
+            else:
+                sensor_map_list = 0,1,2,3,4,5,6
 
-
-            hybrid_spectral_sensors = []
-            remap_list = 99,4,5,6,7,3,2,1,0,8,9,10,11
-            for index in range (0,len(remap_list)):
-                if index == 0:
-                    hybrid_spectral_sensors.append("ASD")
+            for index in range (0,len(sensor_map_list)):
+                if index == 0 and (self.monochrometer_mode_10 or self.monochrometer_mode_11):
+                    temporary_spectral_sensors.append(null_sensor)
                 else:
-                    hybrid_spectral_sensors.append(self.spectral_sensors[remap_list[index]])
+                    temporary_spectral_sensors.append(self.spectral_sensors[sensor_map_list[index]])
 
-            self.spectral_sensors = hybrid_spectral_sensors
+            self.spectral_sensors = temporary_spectral_sensors
 
             for active_sensor in self.spectral_sensors:
-                if active_sensor == "ASD":
+                if active_sensor.pn == "ASD":
                     pass
-                elif active_sensor.pn == "as7341" or active_sensor.pn == "as7343" or active_sensor.pn == "tcs3448":
-                    active_sensor.lamp_on()
-                    time.sleep(0.5)
-                    active_sensor.lamp_off()
                 elif active_sensor.pn == "as7265x":
                     active_sensor.lamp_on(0)
                     time.sleep(0.5)
                     active_sensor.lamp_off(0)
+                    time.sleep(0.1)
+                else:
+                    active_sensor.lamp_on()
+                    time.sleep(0.5)
+                    active_sensor.lamp_off()
 
+            self.stall()
 
 
             self.sensor_wheel_number = False
             if self.spectral_sensors:
-                if self.spectral_sensors[1].pn == "as7341":
-                    if self.monochrometer_mode_10:
-                        self.sensor_wheel_number = 10
-                        from configuration_files import cal_lookup_wheel_10
-                        self.magnetic_angle_values = getattr(cal_lookup_wheel_10, "magnetic_angle_values", False)
-                        self.angle_offsets = getattr(cal_lookup_wheel_10, "magnetic_angle_offsets", False)
-                        self.servo_position_values = getattr(cal_lookup_wheel_10, "servo_position_values", False)
-                        self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_10, "tracking_numbers", False)
-                    else:
-                        self.sensor_wheel_number = 1
-                        from configuration_files import cal_lookup_wheel_1
-                        self.magnetic_angle_values = getattr(cal_lookup_wheel_1, "magnetic_angle_values", False)
-                        self.angle_offsets = getattr(cal_lookup_wheel_1, "magnetic_angle_offsets", False)
-                        self.servo_position_values = getattr(cal_lookup_wheel_1, "servo_position_values", False)
-                        self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_1, "tracking_numbers", False)
+                if self.monochrometer_mode_10:
+                    self.sensor_wheel_number = 10
+                    from configuration_files import cal_lookup_wheel_10
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_10, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_10, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_10, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_10, "tracking_numbers", False)
+                elif self.spectral_sensors[1].pn == "as7341":
+                    self.sensor_wheel_number = 1
+                    from configuration_files import cal_lookup_wheel_1
+                    self.magnetic_angle_values = getattr(cal_lookup_wheel_1, "magnetic_angle_values", False)
+                    self.angle_offsets = getattr(cal_lookup_wheel_1, "magnetic_angle_offsets", False)
+                    self.servo_position_values = getattr(cal_lookup_wheel_1, "servo_position_values", False)
+                    self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_1, "tracking_numbers", False)
                 elif self.spectral_sensors[1].pn == "as7343":
                     self.sensor_wheel_number = 3
                     from configuration_files import cal_lookup_wheel_3
@@ -193,9 +201,9 @@ class Calibration_Page( Page ):
                         self.spectral_sensor_tracking_numbers = getattr(cal_lookup_wheel_5, "tracking_numbers", False)
                 print()
                 print( "sensor_wheel_number =", self.sensor_wheel_number )
-                #print( "magnetic_angle_values =",self.magnetic_angle_values )
-                #print( "servo_position_values =",self.servo_position_values )
-                #print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
+                print( "magnetic_angle_values =",self.magnetic_angle_values )
+                print( "servo_position_values =",self.servo_position_values )
+                print( "spectral_sensor_tracking_numbers = ", self.spectral_sensor_tracking_numbers )
                 print()
                 self.sensor_wheel_waypoints = []
                 for index in range (0, len(self.servo_position_values)-1):
@@ -755,8 +763,10 @@ class Calibration_Page( Page ):
                             self.sensor_wheel_position = (self.sensor_wheel_position + self.instrument.encoder_increment) % 10
                         elif self.monochrometer_mode_10:
                             self.sensor_wheel_position = (self.sensor_wheel_position + self.instrument.encoder_increment) % 13
+                            self.sensor_wheel_position
                         else:
                             self.sensor_wheel_position = (self.sensor_wheel_position + self.instrument.encoder_increment) % len(self.spectral_sensors)
+                        print("going to position:", self.sensor_wheel_position)
                         self.go_to_sensor_position()
                     if self.selection == 7:
                         if not monochrometer_mode:
@@ -832,13 +842,14 @@ class Calibration_Page( Page ):
         self.text_areas[15].text = " -"
         if position is None:
             position = self.sensor_wheel_position
-        if position < 6:
+        position_limit = len(self.spectral_sensors)-1
+        if position < position_limit:
             self.sensor_servo.duty_cycle = self.sensor_wheel_waypoints[position]
         else:
             self.sensor_servo.duty_cycle = self.sensor_wheel_waypoints[position-1]
-        time.sleep(0.6)
+        time.sleep(1.6)
         sensor_wheel_angle = self.sensor_wheel_angle_sensor.angle
-        if position == 6:
+        if position == position_limit:
             while sensor_wheel_angle > self.magnetic_angle_values[position]+self.angle_offsets[position]:
                 self.sensor_servo.duty_cycle = self.sensor_servo.duty_cycle - 16
                 time.sleep(dwell)
@@ -1149,7 +1160,10 @@ class Calibration_Page( Page ):
         self.graph_group.append(self.x_axis)
 
         if not self.external_sensor_mode:
-            plot_xvalues = self.spectral_sensors[0].wavelength_bands_nm
+            if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                plot_xvalues = self.spectral_sensors[-1].wavelength_bands_nm
+            else:
+                plot_xvalues = self.spectral_sensors[0].wavelength_bands_nm
             plot_xmax = max(plot_xvalues)
             plot_xmin = min(plot_xvalues)
             plot_xspan = plot_xmax - plot_xmin
