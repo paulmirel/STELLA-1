@@ -69,20 +69,24 @@ class Calibration_Page( Page ):
 
         self.monochrometer_mode_10 = False
         self.monochrometer_mode_11 = False
-
+        self.external_sensor_mode = False
         if self.instrument.muxes_found:
-
-            if self.instrument.muxes_found[0] == 0:
-                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus)
-            if self.instrument.muxes_found[0] == 7:
-                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x77)
+            print("muxes_found:",self.instrument.muxes_found)
+            if 7 in self.instrument.muxes_found:
+                print("monochrometer_mode_11 startup")
                 self.monochrometer_mode_11 = True
-            if 1 in self.instrument.muxes_found:
-                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x71)
-            if 2 in self.instrument.muxes_found:
-                self.mux_8_to_1_B = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x72)
+                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x77)
+            elif 1 in self.instrument.muxes_found:
+                print("monochrometer_mode_10 startup")
                 self.monochrometer_mode_10 = True
-            self.external_sensor_mode = False
+                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x71)
+                if 2 in self.instrument.muxes_found:
+                    self.mux_8_to_1_B = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus, address = 0x72)
+            elif 0 in self.instrument.muxes_found:
+                self.mux_8_to_1 = adafruit_tca9548a.TCA9548A(self.instrument.i2c_bus)
+                print("regular mode startup")
+            else:
+                self.external_sensor_mode = True
         else:
             self.mux_8_to_1 = False
             self.auto_exposure = False
@@ -149,9 +153,6 @@ class Calibration_Page( Page ):
                     active_sensor.lamp_on()
                     time.sleep(0.5)
                     active_sensor.lamp_off()
-
-            self.stall()
-
 
             self.sensor_wheel_number = False
             if self.spectral_sensors:
