@@ -27,6 +27,9 @@ filter_wheel_F = 4 #2, 3, 4 ## Must set manually here, filter wheels do not auto
 
 start_at_sensor_position = 0 ## to restart a cycle in the middle after an unfortunate reboot. Change this back to 0 for any new wheel.
 
+monochrometer_bandwidth_nm = 5
+monochrometer_active_wavelength_nm = 360
+monochrometer_wavelength_step_nm = 5
 
 class Calibration_Page( Page ):
     def __init__( self, instrument, onboard_neopixel ):
@@ -66,7 +69,9 @@ class Calibration_Page( Page ):
         self.measuring = False
         self.precision_real_time_clock = adafruit_ds3231.DS3231(self.instrument.i2c_bus)
         self.sync_system_clock()
-
+        self.monochrometer_wavelength_step_nm = monochrometer_wavelength_step_nm
+        self.monochrometer_active_wavelength_nm = monochrometer_active_wavelength_nm
+        self.monochrometer_set = False
         self.monochrometer_mode_10 = False
         self.monochrometer_mode_11 = False
         self.external_sensor_mode = False
@@ -296,7 +301,23 @@ class Calibration_Page( Page ):
 
 
 
-
+    def run_monochrometer_sequence(self):
+        self.measuring = True
+        self.instrument.update_batch()
+        #print("run monochrometer sequence")
+        self.go_to_sensor_position(position = 0)
+        self.monochrometer_set = False
+        print("Set the monochrometer to {}nm, and then toggle MC SET to YES".format(self.monochrometer_active_wavelength_nm))
+        while not self.monochrometer_set:
+            time.sleep(0.1)
+            self.instrument.handle_inputs()
+            self.update_values()
+        self.monochrometer_active_wavelength_nm += self.monochrometer_wavelength_step_nm
+        self.monochrometer_set = False
+        self.measuring = False
+        self.mmt_number +=1
+        self.update_values()
+        #print("one cycle completed")
 
     def run_measurement_sequence(self):
         sequence_start = time.monotonic()
@@ -735,7 +756,12 @@ class Calibration_Page( Page ):
                     self.text_areas[17].text = " -"
                 self.text_areas[16].text = self.spectral_sensors[self.sensor_wheel_position].pn
             if self.monochrometer_mode_10 or self.monochrometer_mode_11:
-                pass
+                self.text_areas[18].text = "{}nm".format( monochrometer_bandwidth_nm )
+                self.text_areas[19].text = "{}nm".format( self.monochrometer_active_wavelength_nm )
+                if self.monochrometer_set:
+                    self.text_areas[20].text = "YES"
+                else:
+                    self.text_areas[20].text = "NO"
             else:
                 self.text_areas[18].text = "{}".format( self.filter_wheel_number )
                 self.text_areas[19].text = "9" ### TBD"{}".format(len(self.filters))
@@ -787,9 +813,16 @@ class Calibration_Page( Page ):
                         print("going to position:", self.sensor_wheel_position)
                         self.go_to_sensor_position()
                     if self.selection == 7:
-                        if not monochrometer_mode:
+                        if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                            pass
+                        else:
                             self.filter_wheel_position = (self.filter_wheel_position + self.instrument.encoder_increment) % 9
                             self.go_to_filter_position()
+                else:
+                    if False: #self.selection == 7:
+                        if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                            self.monochrometer_set = not self.monochrometer_set
+
             self.instrument.encoder_increment = 0
             self.update_values()
 
@@ -800,6 +833,9 @@ class Calibration_Page( Page ):
                 self.instrument.update_batch()
             elif self.selection == 2:
                 self.reset()
+            elif self.selection == 7:
+                if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                    self.monochrometer_set = not self.monochrometer_set
             elif self.selection == 8:
                 if not self.measuring:
                     self.make_a_single_measurement()
@@ -807,9 +843,15 @@ class Calibration_Page( Page ):
                 if self.pause:
                     self.pause = False
                 if not self.measuring:
-                    self.run_measurement_sequence()
+                    if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                        self.run_monochrometer_sequence()
+                    else:
+                        self.run_measurement_sequence()
             elif self.selection == 10:
-                self.pause = True
+                if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+                    self.monochrometer_active_wavelength_nm += - self.monochrometer_wavelength_step_nm
+                else:
+                    self.pause = True
             elif self.selection == 11:
                 self.graph_group.hidden = not self.graph_group.hidden
                 if not self.graph_group.hidden:
@@ -835,7 +877,8 @@ class Calibration_Page( Page ):
                         self.value_areas[5].color_index = exposure_control_color_index
                     else:
                         self.value_areas[5].color_index = self.field_not_selected_color_index
-                if self.measuring:
+
+                if self.measuring and not self.monochrometer_mode_10 and not self.monochrometer_mode_11:
                     position_control_color_index = self.field_greyed_index
                 else:
                     position_control_color_index = self.field_selected_color_index
@@ -1069,9 +1112,15 @@ class Calibration_Page( Page ):
 
         line_y += line_spacing
         line_names = ["wheel", "filters", "position", " part number", "value"]
-        line_values = ["-", "-","-","-", "-"]
-        line_selectable = [ False, False, True, False, False ]
         line_widths = [44,50,56,76,80]
+        line_values = ["-", "-","-","-", "-"]
+        if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+            line_names = ["REQ BW", "REQ PEAK", "MC SET", "", ""]
+            line_widths = [60,90,56,40,40]
+            line_values = ["-", "-","-","", ""]
+
+        line_selectable = [ False, False, True, False, False ]
+
         x = start_x
         for index in range(0, len(line_names)):
             text_group = displayio.Group(scale=1, x=x+offset_1, y=line_y+int(height_1/2))
@@ -1101,6 +1150,8 @@ class Calibration_Page( Page ):
         line_y += line_spacing - height_1
         line_names = ["", "", "", "", ""]
         line_values = ["ONE", "RUN","PAUSE"," -- ", "PLOT"] #ready
+        if self.monochrometer_mode_10 or self.monochrometer_mode_11:
+            line_values = ["ASD", "RUN", "BACK", " -- ", "PLOT"]
         line_selectable = [ True, True, True, False, True ]
         line_widths = [50,52,74,78,62]
         x = start_x
