@@ -521,18 +521,23 @@ class Calibration_Page( Page ):
 
     def make_a_single_measurement(self):
         self.measuring = True
+        bypass = False
         if not self.sensor_wheel_position_known:
             self.go_to_sensor_position()
         if self.monochrometer_mode_10 or self.monochrometer_mode_11:
-            pass
+            if self.sensor_wheel_position == 0:
+                bypass = True
         else:
             if not self.filter_wheel_position_known:
                 self.go_to_filter_position()
-        if self.auto_exposure:
-            self.autoset_exposure()
-        self.latest_data_list = self.measure()
-        print(self.latest_data_list)
-        #print("TBD: write single measurement to file, not currently active")#TBD
+        if bypass:
+            pass
+        else:
+            if self.auto_exposure:
+                self.autoset_exposure()
+            self.latest_data_list = self.measure()
+            print(self.latest_data_list)
+            #print("TBD: write single measurement to file, not currently active")#TBD
         self.measuring = False
 
     def autoset_exposure(self):
