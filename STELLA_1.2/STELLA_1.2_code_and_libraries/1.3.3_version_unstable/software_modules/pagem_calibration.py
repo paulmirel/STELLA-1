@@ -302,6 +302,8 @@ class Calibration_Page( Page ):
 
 
     def run_monochrometer_sequence(self):
+        print()
+        print()
         self.measuring = True
         self.instrument.update_batch()
         #print("run monochrometer sequence")
@@ -312,6 +314,11 @@ class Calibration_Page( Page ):
             time.sleep(0.1)
             self.instrument.handle_inputs()
             self.update_values()
+
+
+        # wait for ASD mmt
+        # do the rest of the wheel sequence
+
         self.monochrometer_active_wavelength_nm += self.monochrometer_wavelength_step_nm
         self.monochrometer_set = False
         self.measuring = False
@@ -1151,7 +1158,7 @@ class Calibration_Page( Page ):
         line_names = ["", "", "", "", ""]
         line_values = ["ONE", "RUN","PAUSE"," -- ", "PLOT"] #ready
         if self.monochrometer_mode_10 or self.monochrometer_mode_11:
-            line_values = ["ASD", "RUN", "BACK", " -- ", "PLOT"]
+            line_values = ["ONE", "RUN", "BACK", " -- ", "PLOT"]
         line_selectable = [ True, True, True, False, True ]
         line_widths = [50,52,74,78,62]
         x = start_x
