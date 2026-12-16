@@ -70,6 +70,7 @@ class Calibration_Page( Page ):
         self.precision_real_time_clock = adafruit_ds3231.DS3231(self.instrument.i2c_bus)
         self.sync_system_clock()
         self.filter_text = " -- "
+        self.monochrometer_bandwidth_nm = monochrometer_bandwidth_nm
         self.monochrometer_wavelength_step_nm = monochrometer_wavelength_step_nm
         self.monochrometer_active_wavelength_nm = monochrometer_active_wavelength_nm
         self.monochrometer_set = False
@@ -282,10 +283,10 @@ class Calibration_Page( Page ):
             data_header_line = "mmt,date_time,filter_wheel,filter_position,filter_pn,filter_value"
         elif self.monochrometer_mode_11:
             self.filename = "STELLA_cal_MC_{}_{}.csv".format(self.spectral_sensors[0].pn, precision_date_time)
-            data_header_line = "mmt,date_time,batch_number,sensor_wheel,sensor_pn,sensor_position,gain,intg_time_ms,WL,BW,C0,C1,C2,C_avg"
+            data_header_line = "mmt,date_time,requested_bandwidth_nm,requested_peak_wavelength_nm,sensor_wheel,sensor_position,sensor_pn,gain,intg_time_ms,WL,BW,C0,C1,C2,C_avg"
         elif self.monochrometer_mode_10:
             self.filename = "STELLA_cal_MC_hybrid_{}.csv".format(precision_date_time)
-            data_header_line = "mmt,date_time,batch_number,sensor_wheel,sensor_pn,sensor_position,gain,intg_time_ms,WL,BW,C0,C1,C2,C_avg"
+            data_header_line = "mmt,date_time,requested_bandwidth_nm,requested_peak_wavelength_nm,sensor_wheel,sensor_position,sensor_pn,gain,intg_time_ms,WL,BW,C0,C1,C2,C_avg"
         else:
             self.filename = "STELLA_cal_{}_{}.csv".format(self.spectral_sensors[0].pn, precision_date_time)
             data_header_line = "mmt,date_time,filter_wheel,sensor_wheel,sensor_pn,sensor_position,filter_position,filter_pn,filter_value,gain,intg_time_ms,WL,BW,C0,C1,C2,C_avg,value_normalized_per_s,value_normalized_per_s_nm"
@@ -305,8 +306,10 @@ class Calibration_Page( Page ):
 
 
     def run_monochrometer_sequence(self):
+        start_sequence = time.monotonic()
         print()
         print()
+        precision_date_time = self.get_date_and_time()
         self.measuring = True
         self.instrument.update_batch()
         #print("run monochrometer sequence")
@@ -331,20 +334,47 @@ class Calibration_Page( Page ):
         for position in range (1, len(self.spectral_sensors)):
             self.go_to_sensor_position(position)
             self.update_values()
+            active_sensor = self.spectral_sensors[self.sensor_wheel_position]
+            number_of_channels = len(active_sensor.wavelength_bands_nm)
             data_list = []
             if self.auto_exposure:
                 gain_in_use, intg_time_ms_in_use = self.autoset_exposure()
-            data_list.append( gain_in_use )
-            data_list.append( intg_time_ms_in_use )
             for cycle in range (0,3):
                 self.mmt_number +=1
-                data_list.append( self.mmt_number)
                 print("measurement cycle", cycle)
                 self.text_areas[26].text = "C{}".format(cycle)
                 data_list.append( self.measure())
                 self.instrument.handle_inputs()
-            print(data_list)
-            # actually record
+
+            avg_values = []
+            for index in range (0, number_of_channels ):
+                avg_values.append(0)
+            for handle in range (0,3):
+                for index in range (0, number_of_channels):
+                    avg_values[index] += data_list[handle][index]
+            for index in range (0, number_of_channels):
+                avg_values[index] = round(avg_values[index]/3,3)
+
+
+            for index in range (0, number_of_channels):
+                line = "{},".format(self.mmt_number)
+                line += "{},".format(precision_date_time)
+                line += "{},".format(self.monochrometer_bandwidth_nm)
+                line += "{},".format(self.monochrometer_active_wavelength_nm)
+                line += "{},".format(self.sensor_wheel_number)
+                line += "{},".format(position)
+                line += "{},".format(active_sensor.pn)
+                line += "{},".format(gain_in_use)
+                line += "{},".format(intg_time_ms_in_use)
+                line += "{},".format(active_sensor.wavelength_bands_nm[index])
+                line += "{},".format(active_sensor.bandwidths_nm[index])
+                line += "{},".format(data_list[0][index]) #C0
+                line += "{},".format(data_list[1][index]) #C1
+                line += "{},".format(data_list[2][index]) #C2
+                line += "{}".format(avg_values[index])
+                print(line)
+                self.write_line(line)
+                self.instrument.check_inputs()
             time.sleep(1)
 
         self.monochrometer_active_wavelength_nm += self.monochrometer_wavelength_step_nm
@@ -353,6 +383,10 @@ class Calibration_Page( Page ):
         #self.mmt_number +=1
         self.filter_text = " -- "
         self.update_values()
+        end_sequence = time.monotonic()
+        cycle_time = end_sequence - start_sequence
+        cycle_minutes = round(cycle_time/60,0)
+        print("cycle time including operator time for MC and ASD = {}s = {}m".format(cycle_time, cycle_minutes))
         print("cycle complete. click RUN to continue at next wavelength.")
 
     def run_measurement_sequence(self):
