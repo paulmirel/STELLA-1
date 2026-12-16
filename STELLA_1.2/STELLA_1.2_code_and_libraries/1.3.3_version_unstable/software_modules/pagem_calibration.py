@@ -386,7 +386,8 @@ class Calibration_Page( Page ):
         end_sequence = time.monotonic()
         cycle_time = end_sequence - start_sequence
         cycle_minutes = round(cycle_time/60,0)
-        print("cycle time including operator time for MC and ASD = {}s = {}m".format(cycle_time, cycle_minutes))
+        print()
+        print("cycle time including operator time for MC and ASD = {}s = {}m".format(cycle_time, int(cycle_minutes)))
         print("cycle complete. click RUN to continue at next wavelength.")
 
     def run_measurement_sequence(self):
