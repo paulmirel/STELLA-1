@@ -335,6 +335,11 @@ class Calibration_Page( Page ):
             self.go_to_sensor_position(position)
             self.update_values()
             active_sensor = self.spectral_sensors[self.sensor_wheel_position]
+            if False:
+                active_sensor.lamp_on()
+                time.sleep(1)
+                active_sensor.lamp_off()
+                time.sleep(1)
             number_of_channels = len(active_sensor.wavelength_bands_nm)
             data_list = []
             if self.auto_exposure:
@@ -621,8 +626,8 @@ class Calibration_Page( Page ):
         starting_integration_value_ms = 100
 
         if self.monochrometer_mode_10:
-            starting_gain_value = 512
-            starting_integration_value_ms = 750
+            starting_gain_value = 16#512
+            starting_integration_value_ms = 100#750
 
         if self.monochrometer_mode_11:
             starting_gain_value = 64
