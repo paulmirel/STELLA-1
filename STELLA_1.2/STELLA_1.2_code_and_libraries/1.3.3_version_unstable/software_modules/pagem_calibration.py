@@ -630,8 +630,8 @@ class Calibration_Page( Page ):
             starting_integration_value_ms = 100#750
 
         if self.monochrometer_mode_11:
-            starting_gain_value = 64
-            starting_integration_value_ms = 750
+            starting_gain_value = 1#16#64
+            starting_integration_value_ms = 100#750
 
         gain_index = gain_list.index(starting_gain_value)
         gain_value = active_sensor.set_gain(gain_index)
