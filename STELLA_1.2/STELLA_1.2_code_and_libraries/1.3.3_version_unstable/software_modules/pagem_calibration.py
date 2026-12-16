@@ -313,7 +313,7 @@ class Calibration_Page( Page ):
         self.go_to_sensor_position(position = 0)
         self.monochrometer_set = False
         print("Set the monochrometer to {}nm, and then toggle MC SET to YES".format(self.monochrometer_active_wavelength_nm))
-        self.filter_text = "set MC"
+        self.filter_text = "MC>{}nm".format(self.monochrometer_active_wavelength_nm)
         while not self.monochrometer_set:
             time.sleep(0.1)
             self.instrument.handle_inputs()
@@ -330,18 +330,30 @@ class Calibration_Page( Page ):
         self.update_values()
         for position in range (1, len(self.spectral_sensors)):
             self.go_to_sensor_position(position)
-            print("measure and record at position", position)
-            # actually measure
+            self.update_values()
+            data_list = []
+            if self.auto_exposure:
+                gain_in_use, intg_time_ms_in_use = self.autoset_exposure()
+            data_list.append( gain_in_use )
+            data_list.append( intg_time_ms_in_use )
+            for cycle in range (0,3):
+                self.mmt_number +=1
+                data_list.append( self.mmt_number)
+                print("measurement cycle", cycle)
+                self.text_areas[26].text = "C{}".format(cycle)
+                data_list.append( self.measure())
+                self.instrument.handle_inputs()
+            print(data_list)
             # actually record
             time.sleep(1)
 
         self.monochrometer_active_wavelength_nm += self.monochrometer_wavelength_step_nm
         self.monochrometer_set = False
         self.measuring = False
-        self.mmt_number +=1
+        #self.mmt_number +=1
         self.filter_text = " -- "
         self.update_values()
-        #print("one cycle completed")
+        print("cycle complete. click RUN to continue at next wavelength.")
 
     def run_measurement_sequence(self):
         sequence_start = time.monotonic()
