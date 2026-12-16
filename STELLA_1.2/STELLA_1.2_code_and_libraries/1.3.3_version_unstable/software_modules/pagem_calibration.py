@@ -69,6 +69,7 @@ class Calibration_Page( Page ):
         self.measuring = False
         self.precision_real_time_clock = adafruit_ds3231.DS3231(self.instrument.i2c_bus)
         self.sync_system_clock()
+        self.filter_text = " -- "
         self.monochrometer_wavelength_step_nm = monochrometer_wavelength_step_nm
         self.monochrometer_active_wavelength_nm = monochrometer_active_wavelength_nm
         self.monochrometer_set = False
@@ -293,8 +294,10 @@ class Calibration_Page( Page ):
 
         if self.write_line( data_header_line ):
             print("successful write data header to cal file")
+            print("loading interface graphics...")
         else:
             print("cannot write to cal file")
+            print("re-insert SD card and restart.")
             self.stall()
 
         self.mmt_number = 0
@@ -310,19 +313,33 @@ class Calibration_Page( Page ):
         self.go_to_sensor_position(position = 0)
         self.monochrometer_set = False
         print("Set the monochrometer to {}nm, and then toggle MC SET to YES".format(self.monochrometer_active_wavelength_nm))
+        self.filter_text = "set MC"
         while not self.monochrometer_set:
             time.sleep(0.1)
             self.instrument.handle_inputs()
             self.update_values()
-
-
-        # wait for ASD mmt
-        # do the rest of the wheel sequence
+        print()
+        print("make a measurement with the ASD, then click run to continue")
+        self.filter_text = "meas ASD"
+        self.pause = True
+        while self.pause:
+            time.sleep(0.1)
+            self.instrument.handle_inputs()
+            self.update_values()
+        self.filter_text = "running"
+        self.update_values()
+        for position in range (1, len(self.spectral_sensors)):
+            self.go_to_sensor_position(position)
+            print("measure and record at position", position)
+            # actually measure
+            # actually record
+            time.sleep(1)
 
         self.monochrometer_active_wavelength_nm += self.monochrometer_wavelength_step_nm
         self.monochrometer_set = False
         self.measuring = False
         self.mmt_number +=1
+        self.filter_text = " -- "
         self.update_values()
         #print("one cycle completed")
 
@@ -774,6 +791,7 @@ class Calibration_Page( Page ):
                     self.text_areas[20].text = "YES"
                 else:
                     self.text_areas[20].text = "NO"
+                self.text_areas[21].text = self.filter_text
             else:
                 self.text_areas[18].text = "{}".format( self.filter_wheel_number )
                 self.text_areas[19].text = "9" ### TBD"{}".format(len(self.filters))
@@ -788,8 +806,8 @@ class Calibration_Page( Page ):
             if self.pause:
                 self.text_areas[26].text = "pause"
             else:
-                if not self.measuring:
-                    self.text_areas[26].text = " --"
+                #if not self.measuring:
+                self.text_areas[26].text = " --"
         except Exception as err:
             print( "update_values failed", err )
 
