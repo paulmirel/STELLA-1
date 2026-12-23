@@ -28,7 +28,7 @@ filter_wheel_F = 4 #2, 3, 4 ## Must set manually here, filter wheels do not auto
 start_at_sensor_position = 0 ## to restart a cycle in the middle after an unfortunate reboot. Change this back to 0 for any new wheel.
 
 monochrometer_bandwidth_nm = 5
-monochrometer_active_wavelength_nm = 360
+monochrometer_active_wavelength_nm = 360#360
 monochrometer_wavelength_step_nm = 5
 
 class Calibration_Page( Page ):
@@ -605,6 +605,9 @@ class Calibration_Page( Page ):
             if self.auto_exposure:
                 self.autoset_exposure()
             self.latest_data_list = self.measure()
+            if self.monochrometer_mode_11:
+                print(self.spectral_sensors[self.sensor_wheel_position].chip_number_in_wavelength_order)
+                print(self.spectral_sensors[self.sensor_wheel_position].wavelength_bands_nm)
             print(self.latest_data_list)
             #print("TBD: write single measurement to file, not currently active")#TBD
         self.measuring = False
@@ -644,7 +647,7 @@ class Calibration_Page( Page ):
 
         temporary_data_list = active_sensor.read()
         self.high_value = self.get_high_value(temporary_data_list, include_all)
-        #print(high_value, gain_value, intg_value_ms)
+        #print(self.high_value, gain_value, intg_value_ms)
 
         if self.high_value >= self.max_counts:
             saturated = True
@@ -672,7 +675,7 @@ class Calibration_Page( Page ):
 
             self.update_values()
         print("after low check",self.high_value)
-        #print(high_value, gain_value, intg_value_ms)
+        #print(self.high_value, gain_value, intg_value_ms)
         if self.high_value < 1: self.high_value = 1
         multiplier = self.exposure_target_fraction_high * self.max_counts/ self.high_value
         print("multiplier", multiplier)
@@ -722,7 +725,7 @@ class Calibration_Page( Page ):
         if integration_time_index >= len(integration_time_ms_list)-1:
             maxed_out = True
             print( "integration time maxed out")
-        #print(high_value, gain_value, intg_value_ms)
+        #print(self.high_value, gain_value, intg_value_ms)
         self.update_values()
         return gain_value, intg_value_ms
 
